@@ -20,20 +20,20 @@ grammar wasm and highlight query) as `bynk-web-<tag>.tar.gz`, and
 
 | Path | What |
 |---|---|
-| `src/app.ts` | The app: editor (CodeMirror 6, with Reset to original for an edited example or shared snippet), compile, diagnostics, run, the compiled JS (a tab, or a column beside the editor on a screen 1200px or wider), deep-link, Share, examples picker, Learn links (the Book, install, source), and the "What runs here" note (the entry handler, the 3 s limit, which capabilities work in the browser), which each limit message links to. Format (the compiler's `bynk_format`, the same house style as the CLI and language server; Shift+Alt+F). |
+| `src/app.ts` | The app: editor (CodeMirror 6, with Reset to original for an edited example or shared snippet), compile, diagnostics, run, the compiled JS (a tab, or a column beside the editor on a screen 1200px or wider), deep-link, Share, examples picker, Learn links (the Book, install, source), and the "What runs here" note (the entry handler, the 3 s limit, which capabilities work in the browser), which each limit message links to. Format (the compiler's `bynk_format`, the same house style as the CLI and language server; Shift+Alt+F). Keyboard and display (Learn menu): the shortcuts, including the editor's list of problems (Ctrl/Cmd+Shift+M) and F8 to the next, and the choice to draw arrows as ligatures. On a phone, a Code / Result switch shows one pane at a time. |
 | `src/examples.ts` | The examples gallery — curated, **runnable** in-process snippets; the header picker loads them. Listed in reading order under `GROUPS` ("Start here" first), each linked to the tour step that teaches the same idea (`tour`), and back. `test/examples.test.mjs` compiles and runs every one. |
 | `test/e2e/` | Browser tests with no extra dependencies: build for two localhost ports, serve with a fake share service, drive headless Chrome over DevTools. Covers the run round trip, tabs, gallery, tour, share and fork, restore and Recent, theme and phone layout. `workers.test.mjs` runs the real app and sandbox Workers under `npx wrangler dev` at the pinned version (built from the repo's `wrangler.*.jsonc`, with only the share service faked) and checks the sandbox redirect, the `SHARE` binding and the `SHARE_LIMIT` rate limit in a browser. |
 | `worker/app.mjs` | The app Worker: sends `/api/*` to the share service over the `SHARE` binding (503 when unbound), refuses the sandbox's files (`/sandbox`, `sandbox.js`: untrusted code never runs on the app origin), serves everything else from the assets. |
 | `worker/sandbox.mjs` | The sandbox Worker: serves only the execution document (`sandbox.html`, `sandbox.js`) and redirects every other request, `/` included, to the app origin. |
 | `test/style.test.mjs` | Every example and tour source is in the house style (`bynk_format` returns each unchanged), so Format on one changes nothing. The sources are indented with tabs, as `bynk fmt` writes them; the editor shows a tab as two columns (`TAB_SIZE` in `src/app.ts`). |
 | `src/gallery.ts` | The searchable examples dialog (cards with a blurb and code peek). |
-| `fonts/` | The editor's code font: JetBrainsMono Nerd Font, trimmed woff2 with its ligatures (`calt`) kept, under the SIL OFL. See `fonts/README.md`. |
+| `fonts/` | The editor's code font: JetBrainsMono Nerd Font, trimmed woff2 with its ligatures (`calt`) kept, under the SIL OFL. The page draws them only when chosen in Keyboard and display, so by default `->` shows as typed. See `fonts/README.md`. |
 | `src/store.ts` | Per-browser memory: the autosaved draft, the last 10 snippets you ran and the tour steps you have passed (localStorage, every access guarded). `test/store.test.mjs` covers the recent-list logic. |
 | `src/tour.ts` | The guided tour: nine small programs to fix, each with a `check`, then a "What next" card (examples, the Book's next tutorial, install). `test/tour.test.mjs` proves every starter fails its check and every solution passes. |
 | `src/entry.ts` | Which emitted module the sandbox runs: `compose.js` for a program with capabilities, the context module's own `__makeSurface` for one with none (the compiler emits no `compose.js` then). |
 | `src/sandbox.ts` | The execution document: links the JS graph to blob-URL modules, runs it in a Worker under a wall-clock timeout, posts results back. |
 | live diagnostics | A CodeMirror linter (in `src/app.ts`) calls `bynk_analyze` (debounced, on-type) → inline squiggles + gutter. Non-bailing — type errors in a context show live, not only on Run. |
-| `src/args.ts` | Arguments for a run (#82): when no service handler takes zero arguments, the first service's `on call(…)` signature, read from the source (the wasm API doesn't report it), drives an Arguments row above the results. `String`, `Int`, `Float`, `Bool` and refinements of them can be entered (the sandbox checks a refinement with the compiled `T.of`); links carry the values as `?args=`. `test/args.test.mjs` covers the scanner and the conversion. |
+| `src/args.ts` | Arguments for a run (#82): the `on call(…)` signature of `service playground`, the one service Run calls, read from the source (the wasm API doesn't report it), drives an Arguments row above the results. `String`, `Int`, `Float`, `Bool` and refinements of them can be entered (the sandbox checks a refinement with the compiled `T.of`); links carry the values as `?args=`. `test/args.test.mjs` covers the scanner and the conversion. |
 | `src/reference.ts` | The standard library reference (#85, Learn → Standard library): built-in types and their functions, the `bynk` capabilities and their operations, and the first-party modules' functions, harvested from the running compiler's own completion (`bynk_complete`), so it matches the release. `test/reference.test.mjs` checks it against the staged compiler. |
 | `src/diagnostics.ts` | A diagnostic row's help: its code links to that code's section of the Book's [diagnostic index](https://bynk-lang.org/book/reference/diagnostics/), and the common newcomer mistakes (a missing `given`, a `match` missing a case, a type mismatch, a broken refinement) carry a "Try:" hint. `test/diagnostics.test.mjs` triggers each hinted code in the staged compiler. |
 | hover + completion | `src/app.ts` calls `bynk_hover` (the inferred type at the cursor) and `bynk_complete` (context-aware candidates). |
@@ -51,6 +51,8 @@ grammar wasm and highlight query) as `bynk-web-<tag>.tar.gz`, and
 ## Embedding
 
 The share sheet offers an `<iframe>` for the snippet. It points at the same link with `?embed=1`, a compact view that runs the snippet and offers **Open in playground**. An embed never reads or writes the visitor's own draft, recents, tour progress or hints.
+
+A Bynk page that frames the editor inside its own content, such as bynk-lang.org's **Edit & run in-page**, uses `?embed=inline` instead. It is the compact view without the wordmark and without **Open in playground**, since the host page carries both, so what is left is the editor, Run and the results. Add `&theme=light` or `&theme=dark` to match the host page's theme; it applies to that view only and is never saved.
 
 ## Build
 
@@ -178,7 +180,7 @@ CI deploys the service with [`bynk-deploy`](https://github.com/bynk-lang/bynk-de
 
 From then on every push to `main` redeploys the service, and the app deploys with the `SHARE` binding. Until the lock is committed the job only prints the plan (`bynk deploy --dry-run`), on pull requests too.
 
-Things to know: the Worker is named `snippets` (the Bynk context's name) in your account; `POST /api/snippets` is open to anyone who can reach it and writes to KV, bounded by the 64 KiB `Source` refinement and the 30-day expiry, and rate limited by the app Worker to 10 creates a minute per client address (the `SHARE_LIMIT` binding; over the limit answers `429` and the app falls back to the self-contained link; reads are not limited). The Worker has no public address of its own: Wrangler turns its `workers.dev` route and preview URLs on at every `bynk deploy` (the generated `wrangler.toml` sets no `workers_dev`, and `bynk.toml` has no key for it), so CI turns both off again straight after each deploy and fails if they stay on. A `bynk deploy` run by hand leaves them on until the next CI deploy, so follow it with the same call (the "Turn off the share service's workers.dev route" step in `.github/workflows/ci.yml`).
+Things to know: the Worker is named `snippets` (the Bynk context's name) in your account; `POST /api/snippets` is open to anyone who can reach it and writes to KV, bounded by the 64 KiB `Source` refinement and the 30-day expiry, and rate limited by the app Worker to 10 creates a minute per client address (the `SHARE_LIMIT` binding; over the limit answers `429` and the app falls back to the self-contained link; reads are not limited). The Worker has no public address of its own: `share/bynk.toml` sets `[workers] workers_dev = false`, so the generated `wrangler.toml` takes it off `workers.dev` on every deploy, including a `bynk deploy` run by hand. CI then reads the Worker's `/subdomain` state (read-only, retried) and fails if the route or preview URLs are on.
 
 ## Highlighting
 
@@ -205,8 +207,8 @@ The playground is built to need as little as possible from the people who use it
   address goes with it. The self-contained `#…` link stores nothing at all: the program
   travels in the link itself, and browsers do not send that part of a link to the server.
 - **What your browser keeps.** The playground keeps your current draft, your last 10
-  programs (**Recent**), your tour progress, your theme and whether you have dismissed
-  the first-run hint in your browser's local storage. It never leaves your device;
+  programs (**Recent**), your tour progress, your theme, whether code arrows are drawn as
+  ligatures, and whether you have dismissed the first-run hint in your browser's local storage. It never leaves your device;
   clearing your site data removes it. An embedded playground never reads or saves your
   draft, Recent or tour progress.
 - **No cookies, analytics or tracking.** The playground sets no cookies, runs no analytics,
